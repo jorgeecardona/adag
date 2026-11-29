@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from adag import Pipeline, Step
+from adag import InputParam, Pipeline, Step
 
 
 class StageA(BaseModel):
@@ -111,3 +111,11 @@ def test_resolve_returns_same_value_as_execute(tmp_path: Path):
     # The same A() resolved via pipeline matches the StageA the pipeline used.
     via_resolve = pipeline.resolve(a_def)
     assert via_resolve.n == 7
+
+
+def test_an_input_param_may_be_named_target(tmp_path: Path):
+    """``resolve`` takes the node by position, so ``target=`` is the param's value (#17)."""
+    node = A()(seed=InputParam("target", value_type=int))
+    pipeline = Pipeline(node, cache_dir=tmp_path / "cache")
+
+    assert pipeline.resolve(node, target=3).n == 3

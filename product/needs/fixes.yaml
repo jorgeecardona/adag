@@ -139,3 +139,12 @@ needs:
     proofs:
       - "test:tests/test_input_keys.py::test_a_second_run_with_another_value_computes_it"
       - "test:tests/test_input_keys.py::test_a_missing_path_wired_as_an_input_blocks_the_key"
+
+  - id: FX-15
+    text: >
+      When a pipeline has an input named target, the developer can resolve one node and pass that
+      input by name.
+    sources:
+      - {kind: secondary, date: 2026-11-19, locator: "https://gitlab.com/cardona-oss/adag/-/issues/17"}
+    proofs:
+      - "test:tests/test_pipeline_resolve.py::test_an_input_param_may_be_named_target"

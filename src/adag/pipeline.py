@@ -594,6 +594,7 @@ class Pipeline(Generic[Out]):
     def resolve(
         self,
         target: StepResult[R],
+        /,
         *,
         observer: PipelineObserver | None = None,
         executor: Executor | None = None,
@@ -607,7 +608,8 @@ class Pipeline(Generic[Out]):
         used.
 
         Args:
-            target: a node of this pipeline (the object you wired).
+            target: a node of this pipeline (the object you wired). Pass it by position, so an
+                ``InputParam`` may be named ``target`` (#17).
             **params: the ``InputParam`` values, as for ``execute``.
 
         Raises:
