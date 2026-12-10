@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Python 3.14 and 3.15 are tested and supported.
 - A dispatched branch reports while it runs. The worker writes its steps to the shared cache, and
   `RemoteDispatcher` sends them to your observer as `branch.step_start`, `branch.step_cached`,
   `branch.step_finished`, `branch.event` and `branch.failed`. The error text of a failed branch
