@@ -432,6 +432,15 @@ class Step(Generic[Out]):
             h.update(chunk)
         return h.hexdigest()[:12]
 
+    def _node_hash(self, params: dict[str, Any] | None) -> str | None:
+        """The step hash a node folds into its key, given the run's ``params``.
+
+        A step whose key depends on a param (a ``FanOutStep`` whose branches read an
+        ``InputParam``) overrides this. The default is ``content_hash()``, which is what a
+        ``content_hash`` you defined returns.
+        """
+        return self.content_hash()
+
     def _key_chunks(self) -> Iterator[tuple[ComponentKind, str, Any, bytes | None]]:
         """Yield each component of this step's key: ``(kind, name, value, bytes)``.
 
@@ -1162,7 +1171,7 @@ class StepResult(Deferred[Out]):
             components.append(KeyComponent.build(ComponentKind.PINNED, "", pinned, pinned.encode()))
         elif _overrides_content_hash(type(step)):
             # A subclass with its own content_hash: its parts are not visible to adag.
-            own = step.content_hash()
+            own = step._node_hash(params)
             chunk = None if own is None else own.encode()
             components.append(KeyComponent.build(ComponentKind.IDENTITY, "", own, chunk))
             if own is None:
@@ -1205,7 +1214,7 @@ class StepResult(Deferred[Out]):
         The first is the step's own key; then one per input, sorted by name. ``None`` bytes
         block the key (a missing file, an upstream with no key).
         """
-        step_hash = self.step.content_hash()
+        step_hash = self.step._node_hash(params)
         yield (
             ComponentKind.IDENTITY,
             "",

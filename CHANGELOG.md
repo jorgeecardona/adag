@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Your own cache store can set `runs_on = "thread"` to get the same (#20).
 - `Pipeline.resolve` takes `target` by position only, so a pipeline may have an `InputParam`
   named `target`. Change `resolve(target=node)` to `resolve(node)` (#17).
+- The key of a `FanOutStep` node now follows the value of an `InputParam` that its branches read,
+  with a `factory` or a `template`. Before, changing only that param left the node key and every
+  step downstream of it unchanged, so a cached downstream step served a result computed with the
+  old value. A fan-out whose branches read no `InputParam` keeps its key. A result saved by a run
+  that passed a value for such a param is not found again and runs once more. `KEY_FORMAT` does
+  not change. `Template.hash` takes the run's `params` as an optional argument.
 - `execute(x=None)` for an `InputParam` with a default now has the cache key of the default.
   Before, the step ran with the default but the key hashed `None`, so one result was saved under
   two keys. A result saved by a run that passed an explicit `None` is not found again and the step

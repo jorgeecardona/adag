@@ -1,6 +1,6 @@
 ---
 title: "FanOutStep key ignores an InputParam used inside a branch"
-status: open
+status: done
 area: core
 filed: 2026-11-19
 scope: S

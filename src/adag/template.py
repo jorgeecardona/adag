@@ -86,13 +86,15 @@ class Template:
             )
         return self._built(values)
 
-    def hash(self) -> str | None:
+    def hash(self, params: dict[str, Any] | None = None) -> str | None:
         """Return the template hash, or ``None`` when a file or upstream in the graph blocks it.
 
         It is the key of the sub-graph built over placeholders, the same key machinery as a
-        step. It changes when the code, a field or an upstream of the sub-graph changes.
+        step. It changes when the code, a field or an upstream of the sub-graph changes, and
+        when the value of an ``InputParam`` the sub-graph reads changes. Pass the run's
+        ``params`` for that last part.
         """
-        graph_key = self.trace().content_hash()
+        graph_key = self.trace().content_hash(params=params)
         if graph_key is None:
             return None
         digest = hashlib.sha256()

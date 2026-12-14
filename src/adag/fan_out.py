@@ -414,7 +414,13 @@ class FanOutStep(Step[dict[K, V]], Generic[K, V]):
             count=count,
         )
 
-    def content_hash(self) -> str | None:
+    def _node_hash(self, params: dict[str, Any] | None) -> str | None:
+        """The step hash with the run's ``params``, unless a subclass defines ``content_hash``."""
+        if type(self).content_hash is not FanOutStep[Any, Any].content_hash:
+            return self.content_hash()
+        return self.content_hash(params)
+
+    def content_hash(self, params: dict[str, Any] | None = None) -> str | None:
         """Identity = class + each branch's sub-DAG content_hash.
 
         ``factory`` itself can't be hashed (closures aren't stably
@@ -427,11 +433,15 @@ class FanOutStep(Step[dict[K, V]], Generic[K, V]):
         Returns None when a branch's hash is blocked (e.g. unsatisfied
         upstream FileSource), so the parent pipeline behaves like any
         other unsatisfied step.
+
+        Args:
+            params: the run's params. A branch that reads an ``InputParam`` hashes its value, so
+                the node key changes with it (#19-11-2026).
         """
         h = hashlib.sha256()
         h.update(b"FANOUT:" + type(self).__name__.encode())
         if self.template is not None:
-            return self._template_hash(h, self.template)
+            return self._template_hash(h, self.template, params)
         factory, over = self._require_factory(), self._static_over()
         for key in sorted(over, key=repr):
             try:
@@ -445,7 +455,7 @@ class FanOutStep(Step[dict[K, V]], Generic[K, V]):
                     error=str(exc)[:200],
                 )
                 return None
-            sub_hash = sub.content_hash() if isinstance(sub, StepResult) else None  # pyright: ignore[reportUnnecessaryIsInstance]
+            sub_hash = sub.content_hash(params=params) if isinstance(sub, StepResult) else None  # pyright: ignore[reportUnnecessaryIsInstance]
             if sub_hash is None:
                 return None
             h.update(b"|K:" + repr(key).encode() + b"|H:" + sub_hash.encode())
@@ -463,12 +473,14 @@ class FanOutStep(Step[dict[K, V]], Generic[K, V]):
             raise TypeError("this FanOutStep wires over from a node, so it has no static dict.")
         return self.over
 
-    def _template_hash(self, h: hashlib._Hash, template: Template) -> str | None:
+    def _template_hash(
+        self, h: hashlib._Hash, template: Template, params: dict[str, Any] | None
+    ) -> str | None:
         """The step hash of a template fan-out: the template hash and a static ``over``.
 
         A wired ``over`` is not here: the node key adds the key of the upstream node.
         """
-        template_hash = template.hash()
+        template_hash = template.hash(params)
         if template_hash is None:
             return None
         h.update(b"|TEMPLATE:" + template_hash.encode())
