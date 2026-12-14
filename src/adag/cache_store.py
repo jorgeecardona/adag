@@ -302,8 +302,9 @@ class SqlCacheStore:
     rest of a deployed service already uses. ``sqlalchemy`` is a lazily-imported optional
     dependency.
 
-    One ``key/value`` table (name configurable). ``set`` overwrites via delete-then-insert in
-    one transaction, which works on every dialect without a dialect-specific UPSERT. Pass a URL
+    One ``key/value`` table (name configurable). ``set`` overwrites: it updates the row, and inserts
+    when there is none. Two writers of a new key at once both insert, so the second one updates
+    after the first commits. This works on every dialect without a dialect-specific UPSERT. Pass a URL
     (``SqlCacheStore(url="postgresql://…")``) or an existing engine (``SqlCacheStore(engine=…)``)
     to share a connection pool with the host app.
 
@@ -349,11 +350,23 @@ class SqlCacheStore:
         return value
 
     def set(self, key: str, value: str) -> None:
-        from sqlalchemy import delete, insert
+        from sqlalchemy import insert, update
+        from sqlalchemy.exc import IntegrityError
 
-        with self._engine.begin() as connection:
-            connection.execute(delete(self._table).where(self._table.c.key == key))
-            connection.execute(insert(self._table).values(key=key, value=value))
+        def write() -> None:
+            with self._engine.begin() as connection:
+                changed = connection.execute(
+                    update(self._table).where(self._table.c.key == key).values(value=value)
+                ).rowcount
+                if not changed:
+                    connection.execute(insert(self._table).values(key=key, value=value))
+
+        try:
+            write()
+        except IntegrityError:
+            # Another writer inserted this key between our update and our insert. Its row is
+            # committed now, so the second try updates it.
+            write()
 
     def exists(self, key: str) -> bool:
         from sqlalchemy import select

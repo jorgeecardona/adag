@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each other. Before, the second run could fail on `ENOTEMPTY`, or leave a `.done` marker next to
   a half-deleted directory. Now a complete entry that is already there is kept and loaded. Only an
   entry that `load_result` rejects is replaced (FX-8).
+- `SqlCacheStore.set` no longer raises a unique violation when two writers set the same new key
+  at once on PostgreSQL. It updates the row, inserts when there is none, and updates again if
+  another writer inserted first. Before, it deleted then inserted. On PostgreSQL, 8 threads
+  writing one new key made 276 of 320 `set` calls raise (FX-10).
 - The key of a `FanOutStep` node now follows the value of an `InputParam` that its branches read,
   with a `factory` or a `template`. Before, changing only that param left the node key and every
   step downstream of it unchanged, so a cached downstream step served a result computed with the

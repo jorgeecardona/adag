@@ -97,7 +97,10 @@ needs:
       When two processes save the same key to a SQL store at once, the developer can see both
       succeed.
     sources:
-      - {kind: assumption, date: 2026-11-19, locator: "musil model-check of the cache write protocol, docs/issues/19-11-2026-sqlcachestore-set-may-raise-on-two-concurrent-writers.md (unverified on Postgres)"}
+      - {kind: assumption, date: 2026-11-19, locator: "musil model-check of the cache write protocol, docs/issues/19-11-2026-sqlcachestore-set-may-raise-on-two-concurrent-writers.md (reproduced on PostgreSQL 17, 2026-12-14: 276 of 320 set calls raised)"}
+    proofs:
+      - "test:tests/test_sql_store_concurrent.py::test_set_updates_the_row_a_competing_writer_inserted_first"
+      - "test:tests/test_sql_store_concurrent.py::test_set_overwrites_an_existing_key"
 
 
   - id: FX-11
