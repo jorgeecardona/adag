@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failing API call ran once per waiter. A call that reaches the node after the first one has
   failed still runs the body. A cancelled first task is not a failure: a waiter resolves the node
   itself. This applies to `resolve`, `aresolve` and `aresolve_all` (FX-9).
+- Two runs that write the same file or directory result (`save_result`) at once no longer break
+  each other. Before, the second run could fail on `ENOTEMPTY`, or leave a `.done` marker next to
+  a half-deleted directory. Now a complete entry that is already there is kept and loaded. Only an
+  entry that `load_result` rejects is replaced (FX-8).
 - The key of a `FanOutStep` node now follows the value of an `InputParam` that its branches read,
   with a `factory` or a `template`. Before, changing only that param left the node key and every
   step downstream of it unchanged, so a cached downstream step served a result computed with the

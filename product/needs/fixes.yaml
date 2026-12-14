@@ -77,6 +77,10 @@ needs:
       pipeline and still load a complete result.
     sources:
       - {kind: secondary, date: 2026-11-19, locator: "musil model-check of the cache write protocol, docs/issues/19-11-2026-overlapping-writers-of-a-directory-result-can-break-each-other.md"}
+    proofs:
+      - "test:tests/test_path_results_concurrent.py::test_a_second_writer_that_finished_first_is_kept"
+      - "test:tests/test_path_results_concurrent.py::test_a_writer_between_the_rename_and_the_marker_does_not_break_the_first"
+      - "test:tests/test_path_results_concurrent.py::test_an_invalid_entry_is_replaced"
 
   - id: FX-9
     text: >

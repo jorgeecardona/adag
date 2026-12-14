@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import dataclasses
+import errno
 import hashlib
 import json
 import os
@@ -1342,16 +1343,16 @@ class StepResult(Deferred[Out]):
             return result
         cache_dir.mkdir(parents=True, exist_ok=True)
         final = cache_dir.joinpath(key)
-        tmp = cache_dir.joinpath(f"{key}.tmp-{os.getpid()}-{uuid4().hex[:8]}")
+        marker = cache_dir.joinpath(key + ".done")
+        suffix = f"{os.getpid()}-{uuid4().hex[:8]}"
+        tmp = cache_dir.joinpath(f"{key}.tmp-{suffix}")
+        old = cache_dir.joinpath(f"{key}.old-{suffix}")
         try:
             self.step.save_result(result, tmp)
-            cache_dir.joinpath(key + ".done").unlink(missing_ok=True)
-            _remove_path(final)
-            tmp.rename(final)
+            reloaded = self._publish(tmp, final, marker, old)
         finally:
             _remove_path(tmp)
-        atomic_write_text(cache_dir.joinpath(key + ".done"), datetime.now(UTC).isoformat())
-        reloaded = self.step.load_result(final)
+            _remove_path(old)
         step_cls = type(self.step)
         if step_cls not in _ROUND_TRIP_WARNED and _round_trip_differs(result, reloaded):
             _ROUND_TRIP_WARNED.add(step_cls)
@@ -1362,6 +1363,38 @@ class StepResult(Deferred[Out]):
                 "load_result must rebuild everything run put in the result",
             )
         return reloaded
+
+    def _publish(self, tmp: Path, final: Path, marker: Path, old: Path) -> Out:
+        """Move ``tmp`` to ``final``, write ``marker``, and return ``load_result(final)``.
+
+        Another process may write the same key at the same time (a rerun starts while an orphan
+        job still runs). The same key holds the same bytes, so a complete entry that is already in
+        place is kept and loaded. Only an entry ``load_result`` rejects is replaced. ``final`` is
+        only ever replaced by a rename, so a reader never sees a half-deleted directory (FX-8).
+        """
+        try:
+            tmp.rename(final)
+        except OSError as exc:
+            if exc.errno not in _OCCUPIED:
+                raise
+            kept: Out | None = None
+            with contextlib.suppress(Exception):  # a hook that raises means an invalid entry
+                kept = self.step.load_result(final)
+            if kept is not None:
+                atomic_write_text(marker, datetime.now(UTC).isoformat())
+                return kept
+            # The entry is invalid. Take it away by rename, then put ours in its place.
+            marker.unlink(missing_ok=True)
+            with contextlib.suppress(FileNotFoundError):
+                final.rename(old)
+            try:
+                tmp.rename(final)
+            except OSError as again:
+                # In ``_OCCUPIED``: another writer got in first, and its entry is complete.
+                if again.errno not in _OCCUPIED:
+                    raise
+        atomic_write_text(marker, datetime.now(UTC).isoformat())
+        return self.step.load_result(final)
 
     def _try_load(
         self, where: Path | CacheStore, params: dict[str, Any] | None = None
@@ -1478,6 +1511,10 @@ def _path_root(where: Path | CacheStore, step: Step[Any]) -> Path:
         f"{type(step).__name__} caches to a path (it overrides save_result); pass a cache "
         f"directory, not a {type(where).__name__}."
     )
+
+
+# What ``rename`` reports when ``final`` is already there and is not an empty directory.
+_OCCUPIED = frozenset({errno.ENOTEMPTY, errno.EEXIST, errno.EISDIR, errno.ENOTDIR})
 
 
 def _remove_path(path: Path) -> None:

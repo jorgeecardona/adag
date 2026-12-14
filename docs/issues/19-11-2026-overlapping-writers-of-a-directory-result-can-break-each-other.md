@@ -1,6 +1,6 @@
 ---
 title: Overlapping writers of a directory result can break each other
-status: open
+status: done
 area: core
 owner: null
 filed: 2026-11-19
