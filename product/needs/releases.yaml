@@ -1,0 +1,15 @@
+releases:
+
+  - id: "0.4"
+    text: >
+      Cache keys are right, the known concurrency holes are closed, and the public API is
+      written down. FO-4, FO-5, FO-7 and FO-8 (where and how branches run) come after.
+    needs:
+      - FX-13
+      - FX-14
+      - FX-12
+      - FX-8
+      - FX-9
+      - FX-10
+      - FX-11
+      - FX-15
