@@ -1222,7 +1222,9 @@ class StepResult(Deferred[Out]):
                 )
                 yield ComponentKind.UPSTREAM, name, source, chunk
             elif isinstance(source, InputParam):
-                if params and source.name in params:
+                # An explicit None runs the step with the default (InputParam.resolve), so the key
+                # must hash the default too (#12-11-2026).
+                if params and params.get(source.name) is not None:
                     param_value: Any = params[source.name]
                 elif source.has_default:
                     param_value = source.default

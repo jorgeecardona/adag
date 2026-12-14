@@ -1,6 +1,6 @@
 ---
 title: "execute(x=None) runs with the default of x but hashes None"
-status: open
+status: done
 area: core
 filed: 2026-11-12
 scope: S

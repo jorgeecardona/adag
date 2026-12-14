@@ -82,6 +82,20 @@ def test_parameter_override_default(tmp_path: Path):
     assert output.count == 1
 
 
+def test_explicit_none_param_has_the_key_of_the_default(tmp_path: Path):
+    """``x=None`` runs with the default, so it has the key of the default and shares its result."""
+    threshold = InputParam[float].with_default("threshold", 5.0)
+    node = ThresholdStep(value=10)(threshold=threshold)
+    pipeline = Pipeline(output=node, cache_dir=tmp_path)
+
+    assert node.content_hash(params={"threshold": None}) == node.content_hash(params={})
+    assert node.content_hash(params={"threshold": None}) == node.content_hash()
+    assert node.content_hash(params={"threshold": None}) != node.content_hash(
+        params={"threshold": 1.0}
+    )
+    assert pipeline.execute(threshold=None).count == pipeline.execute().count
+
+
 def test_parameter_missing_raises(tmp_path: Path):
     """Missing required parameter raises ValueError."""
     name = InputParam[str]("name")

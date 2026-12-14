@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Your own cache store can set `runs_on = "thread"` to get the same (#20).
 - `Pipeline.resolve` takes `target` by position only, so a pipeline may have an `InputParam`
   named `target`. Change `resolve(target=node)` to `resolve(node)` (#17).
+- `execute(x=None)` for an `InputParam` with a default now has the cache key of the default.
+  Before, the step ran with the default but the key hashed `None`, so one result was saved under
+  two keys. A result saved by a run that passed an explicit `None` is not found again and the step
+  runs once more. `KEY_FORMAT` does not change.
 - Every cache key changes once on upgrade (`KEY_FORMAT` is now 3). The `code` part of a key is a
   digest of the syntax tree of the step class, not of its source text. A comment, a blank line,
   formatting or a docstring edit no longer changes the key. Results saved by earlier releases
