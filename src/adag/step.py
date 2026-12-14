@@ -32,7 +32,6 @@ from datetime import UTC, datetime
 from enum import Enum
 from functools import partial
 from pathlib import Path
-from threading import Event
 from typing import (
     Any,
     ClassVar,
@@ -52,7 +51,16 @@ from pydantic import BaseModel
 from adag import _store_io
 from adag.cache_store import CacheStore, FileSystemCacheStore
 from adag.config import Config
-from adag.deferred import Deferred, InputParam, Progress, ResolveContext, emit, observing
+from adag.deferred import (
+    Deferred,
+    InputParam,
+    Progress,
+    ResolveContext,
+    _Failure,  # pyright: ignore[reportPrivateUsage]
+    _Flight,  # pyright: ignore[reportPrivateUsage]
+    emit,
+    observing,
+)
 from adag.deprecation import AdagDeprecationWarning
 from adag.hashing import (
     KEY_FORMAT,
@@ -962,12 +970,14 @@ class StepResult(Deferred[Out]):
         In-flight dedup makes that guarantee hold under CONCURRENCY too: the memo only
         collapses resolutions that do not overlap in time, so N branch workers reaching one
         shared upstream at once would each miss the memo and run the body N times. Here the
-        first thread to miss the memo claims ownership (an ``Event`` in ``context._inflight``, keyed by
-        the node's content key, so twins wait for each other);
-        concurrent threads find that Event, wait on it, then loop: a success left the value in
-        the memo (returned), a failure removed the marker so they re-claim and resolve it
-        themselves. Uncontended (single-threaded) there is never a waiter, so behaviour and
-        cost are unchanged bar creating one Event that is set immediately.
+        first thread to miss the memo claims ownership (a ``_Flight`` in ``context._inflight``,
+        keyed by the node's content key, so twins wait for each other);
+        concurrent threads find it, wait on its Event, then loop: a success left the value in
+        the memo (returned). If the body raised, every thread that waited raises that same error
+        and does not run the body again (FX-9). A thread that reaches the node after the owner
+        finished finds no entry and runs the body itself. Uncontended (single-threaded) there is
+        never a waiter, so behaviour and cost are unchanged bar creating one Event that is set
+        immediately.
         """
         flight_key = self._flight_key(context)
         while True:
@@ -977,11 +987,14 @@ class StepResult(Deferred[Out]):
                     return memo
                 in_flight = context._inflight.get(flight_key)
                 if in_flight is None:
-                    own_event = Event()
-                    context._inflight[flight_key] = own_event
+                    flight = _Flight()
+                    context._inflight[flight_key] = flight
                     break
             # Another thread owns this exact node's resolution. Wait for it, then loop.
-            in_flight.wait()
+            in_flight.event.wait()
+            failure = in_flight.failure
+            if failure is not None and failure.step_type is type(self.step):
+                raise failure.error
         try:
             cached = self._check_cache(context)
             if not isinstance(cached, _Miss):
@@ -990,10 +1003,13 @@ class StepResult(Deferred[Out]):
             started_at = time.perf_counter()
             result = context.executor.run(self.step, context, resolved)
             return self._finalize(result, context, started_at)
+        except Exception as error:
+            flight.failure = _Failure(type(self.step), error)
+            raise
         finally:
             with context._lock:
                 context._inflight.pop(flight_key, None)
-            own_event.set()
+            flight.event.set()
 
     def _merge_step_defaults(self, resolved: dict[str, Any]) -> dict[str, Any]:
         """Merge the step's own (non-source) dataclass field values into the
@@ -1036,8 +1052,9 @@ class StepResult(Deferred[Out]):
         its write lets the write end, and the node stays claimed until it has.
 
         Gathered calls that reach the same node at the same time run its body once: the first
-        task claims the node and the others wait for it. If that body raises, a waiting task
-        resolves the node itself.
+        task claims the node and the others wait for it. If that body raises, every task that
+        waited raises the same error and does not run the body again (FX-9). If the first task
+        is cancelled, a waiting task resolves the node itself.
         """
         flight_key = self._flight_key(context)
         while True:
@@ -1052,20 +1069,27 @@ class StepResult(Deferred[Out]):
                     own = asyncio.get_running_loop().create_future()
                     context._ainflight[flight_key] = own
                     break
-            # Another task owns this node. Wait without taking its exception, then loop: a
-            # success left the value in the memo, a failure removed the marker.
+            # Another task owns this node. Wait for it, then loop: a success left the value in
+            # the memo. A body that raised left its error as the result of the future.
             await asyncio.wait([in_flight])
+            failure = None if in_flight.cancelled() else in_flight.result()
+            if failure is not None and failure.step_type is type(self.step):
+                raise failure.error
         writes: list[asyncio.Future[_Written]] = []
+        failed: _Failure | None = None
 
         def release() -> None:
             with context._lock:
                 if context._ainflight.get(flight_key) is own:
                     del context._ainflight[flight_key]
             if not own.done():
-                own.set_result(None)
+                own.set_result(failed)
 
         try:
             return await self._aresolve_owned(context, writes)
+        except Exception as error:  # a cancel is a BaseException: waiters resolve the node
+            failed = _Failure(type(self.step), error)
+            raise
         finally:
             if writes and not writes[0].done():  # cancelled while a store thread writes
                 writes[0].add_done_callback(partial(_after_abandoned_write, release))

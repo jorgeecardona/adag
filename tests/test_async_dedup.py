@@ -56,7 +56,8 @@ def test_shared_upstream_runs_once_under_gather() -> None:
     assert CALLS == ["shared"]
 
 
-def test_failed_owner_releases_the_waiter() -> None:
+def test_failed_owner_hands_its_error_to_the_waiter() -> None:
+    """The waiter raises the owner's error and does not run the body again (FX-9)."""
     CALLS.clear()
     flaky = Flaky()()
     a, b = Use(offset=1)(up=flaky), Use(offset=2)(up=flaky)
@@ -69,8 +70,8 @@ def test_failed_owner_releases_the_waiter() -> None:
 
     results = asyncio.run(main())
     assert isinstance(results[0], RuntimeError)
-    assert isinstance(results[1], Num) and results[1].value == 4
-    assert CALLS == ["flaky", "flaky"]
+    assert results[1] is results[0]
+    assert CALLS == ["flaky"]
 
 
 def test_waiter_cancellation_propagates() -> None:

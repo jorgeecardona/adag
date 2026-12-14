@@ -84,6 +84,9 @@ needs:
       waiting thread.
     sources:
       - {kind: secondary, date: 2026-11-19, locator: "musil model-check of in-flight dedup, docs/issues/19-11-2026-a-failing-body-runs-once-per-waiting-thread.md"}
+    proofs:
+      - "test:tests/test_inflight_dedup.py::test_failing_body_runs_once_and_every_waiter_gets_the_same_error"
+      - "test:tests/test_inflight_dedup.py::test_gathered_tasks_run_a_failing_body_once_and_get_the_same_error"
 
   - id: FX-10
     text: >

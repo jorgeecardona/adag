@@ -48,11 +48,36 @@ def _empty_resolved_by_key() -> dict[tuple[type, str], Any]:
     return {}
 
 
-def _empty_inflight() -> dict[int | str, Event]:
+@dataclass(frozen=True)
+class _Failure:
+    """The error of a node body, handed to the callers that waited for it (FX-9).
+
+    ``step_type`` is part of it because two classes can share a flight key (a pinned
+    ``cache_key``), and one must not receive the error of the other.
+    """
+
+    step_type: type
+    error: Exception
+
+
+class _Flight:
+    """One node resolution in progress on a thread: the Event waiters block on, and its outcome.
+
+    The owner sets ``failure`` before it sets the Event, so a waiter that wakes reads it safely.
+    """
+
+    __slots__ = ("event", "failure")
+
+    def __init__(self) -> None:
+        self.event = Event()
+        self.failure: _Failure | None = None
+
+
+def _empty_inflight() -> dict[int | str, _Flight]:
     return {}
 
 
-def _empty_ainflight() -> dict[int | str, asyncio.Future[None]]:
+def _empty_ainflight() -> dict[int | str, asyncio.Future[_Failure | None]]:
     return {}
 
 
@@ -454,19 +479,21 @@ class ResolveContext:
     _resolved_by_key: dict[tuple[type, str], Any] = field(
         default_factory=_empty_resolved_by_key, repr=False, compare=False
     )
-    # While one thread runs a node's body, its content key maps to an Event that other threads
+    # While one thread runs a node's body, its content key maps to a ``_Flight`` that other threads
     # wait on (the id of a node with no key). Two node objects with one key share the entry. The
-    # owner removes the entry and sets the Event in a ``finally``, so a body that raises releases
-    # its waiters, which then resolve the node again.
-    _inflight: dict[int | str, Event] = field(
+    # owner removes the entry and sets the Event in a ``finally``. A body that raises leaves its
+    # error on the ``_Flight``: the threads that waited raise it and do not run the body (FX-9).
+    # A thread that arrives after the owner removed the entry runs the body again.
+    _inflight: dict[int | str, _Flight] = field(
         default_factory=_empty_inflight, repr=False, compare=False
     )
     # Guards every read and write of the three dicts above. A level of nodes resolves in a thread
     # pool, and the free-threaded build gives no atomicity for free.
     _lock: Lock = field(default_factory=Lock, repr=False, compare=False)
     # The in-flight registry for ``aresolve``: a future per node, so gathered tasks wait on the
-    # loop instead of blocking it on a thread Event.
-    _ainflight: dict[int | str, asyncio.Future[None]] = field(
+    # loop instead of blocking it on a thread Event. Its result is the body's ``_Failure``, or
+    # ``None`` when the body succeeded or the owner was cancelled.
+    _ainflight: dict[int | str, asyncio.Future[_Failure | None]] = field(
         default_factory=_empty_ainflight, repr=False, compare=False
     )
     # The process pool for steps with ``runs_on = "process"``, made on first use. ``close()`` ends it.

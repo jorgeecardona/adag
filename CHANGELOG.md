@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Your own cache store can set `runs_on = "thread"` to get the same (#20).
 - `Pipeline.resolve` takes `target` by position only, so a pipeline may have an `InputParam`
   named `target`. Change `resolve(target=node)` to `resolve(node)` (#17).
+- When a shared upstream step raises, the threads or tasks that were waiting for it now raise
+  the same error and do not run the body again. Before, each waiter ran the body itself, so a
+  failing API call ran once per waiter. A call that reaches the node after the first one has
+  failed still runs the body. A cancelled first task is not a failure: a waiter resolves the node
+  itself. This applies to `resolve`, `aresolve` and `aresolve_all` (FX-9).
 - The key of a `FanOutStep` node now follows the value of an `InputParam` that its branches read,
   with a `factory` or a `template`. Before, changing only that param left the node key and every
   step downstream of it unchanged, so a cached downstream step served a result computed with the

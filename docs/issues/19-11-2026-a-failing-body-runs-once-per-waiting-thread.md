@@ -1,6 +1,6 @@
 ---
 title: A failing body runs once per waiting thread
-status: open
+status: done
 area: core
 owner: null
 filed: 2026-11-19

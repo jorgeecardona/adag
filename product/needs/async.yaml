@@ -11,7 +11,7 @@ needs:
       - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/9"}
     proofs:
       - "test:tests/test_async_dedup.py::test_shared_upstream_runs_once_under_gather"
-      - "test:tests/test_async_dedup.py::test_failed_owner_releases_the_waiter"
+      - "test:tests/test_async_dedup.py::test_failed_owner_hands_its_error_to_the_waiter"
       - "test:tests/test_async_dedup.py::test_waiter_cancellation_propagates"
 
   - id: AS-2
