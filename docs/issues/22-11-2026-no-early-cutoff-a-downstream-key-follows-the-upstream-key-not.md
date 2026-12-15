@@ -3,6 +3,8 @@ title: "No early cutoff: a downstream key follows the upstream key, not the upst
 status: open
 area: core
 filed: 2026-11-22
+needs:
+  - KY-4
 scope: L
 verify: test
 ---
@@ -35,3 +37,10 @@ after its upstream result exists. Options to weigh:
 
 Done when: a test builds the probe above, changes only the ignored part of `A`'s source, and
 asserts that `B` is a cache hit when it is opted in, and still recomputes by default.
+
+Slice 1 (15-12-2026): built as a second lookup beside the node key, not as the option above. A
+step with `key_by_result = True` that misses its cache resolves its inputs, hashes the upstream
+results it got, and looks for an earlier result saved for the same hashes. The key of a node is
+still known before any run, so `explain_key`, `dag()` and the dispatcher are unchanged. Works on
+`execute`, `resolve` and `aexecute` with a store that runs on the loop. Open: slice 2, a
+`runs_on = "thread"` store under `aexecute`, and a `dag()` hint.

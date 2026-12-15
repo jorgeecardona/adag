@@ -111,6 +111,7 @@ class FanOutStep(Step[dict[K, V]], Generic[K, V]):
     """
 
     _orchestrates: ClassVar[bool] = True
+    _cutoff_blocker: ClassVar[str | None] = "a FanOutStep"
 
     over: dict[K, Any] | StepResult[dict[K, Any]] = field(default_factory=_no_items)
     factory: Callable[[K, Any], StepResult[V]] | None = None

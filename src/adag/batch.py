@@ -112,6 +112,7 @@ class BatchStep(Step[T], Generic[T, R]):
     # potentially over-invalidating). Subclasses with a large source-list
     # should override.
     items_source_keys: ClassVar[tuple[str, ...]] = ()
+    _cutoff_blocker: ClassVar[str | None] = "a BatchStep"
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)

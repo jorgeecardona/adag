@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at once on PostgreSQL. It updates the row, inserts when there is none, and updates again if
   another writer inserted first. Before, it deleted then inserted. On PostgreSQL, 8 threads
   writing one new key made 276 of 320 `set` calls raise (FX-10).
+- A step can set `key_by_result = True` to stop the cascade of reruns. When an upstream step runs
+  again but its result is the same as before, the step takes its earlier result and does not run.
+  adag sends a `step.cutoff.hit` event. It works with a `BaseModel` result and a `store` or a
+  `cache_dir`. A `FanOutStep`, `LoopStep`, `BatchStep` or a step with `save_result` cannot set it.
+  A store with `runs_on = "thread"` gets it on `execute` and `resolve` only for now. See
+  [early cutoff](https://cardona-oss.gitlab.io/adag/caching/#stop-the-cascade-key_by_result) (KY-4).
 - The key of a `FanOutStep` node now follows the value of an `InputParam` that its branches read,
   with a `factory` or a `template`. Before, changing only that param left the node key and every
   step downstream of it unchanged, so a cached downstream step served a result computed with the

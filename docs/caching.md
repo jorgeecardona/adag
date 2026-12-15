@@ -64,6 +64,41 @@ step is shared too. To run two nodes separately, give them a field that differs,
 A node with no cache key runs on its own. Branches that a dispatcher runs on workers share results
 only through the cache.
 
+## Stop the cascade: key_by_result
+
+Use it on a costly step that follows a step whose result often stays the same when the step
+itself changes. Set `key_by_result = True` on the class:
+
+```python
+@dataclass(frozen=True)
+class Explain(Step[Explained]):
+    key_by_result: ClassVar[bool] = True
+
+    def run(self, statement: Statement) -> Explained: ...
+```
+
+Without it, a step that runs again changes the key of every step after it, even when its result is
+byte for byte the same. With it, `Explain` first misses its cache, then resolves its inputs, then
+compares the results it received with the ones an earlier run received. When they are the same,
+it takes the earlier result and does not run. adag sends a `step.cutoff.hit` event with `step`,
+`key` and `from_key`, and the observer sees a cache hit.
+
+Limits:
+
+- Only a step with `key_by_result = True` stops the cascade. A step after it that did not opt in
+  still runs, because its key follows the key of `Explain`.
+- The result must be a `BaseModel`, saved in a `store` or a `cache_dir`. A `FanOutStep`, a
+  `LoopStep`, a `BatchStep` and a step with `save_result` raise `TypeError` when they set it.
+- An upstream result that is a `Path`, or holds one, is never cut off: a path is hashed by its
+  text, so the same path may hold new content.
+- The comparison reads the JSON dump of an upstream result. A pydantic field with
+  `exclude=True`, or a private attribute, is not in it: two results that differ only there are
+  taken as the same.
+- A step that reads a file another step wrote, and not that step's result, can take a wrong
+  result. Pass what it reads as an input.
+- A store with `runs_on = "thread"` gets no cutoff yet under `aexecute`. `dag()` draws the step
+  as pending before the run and cached after it, though no code ran.
+
 ## Supported field types
 
 Fields are hashed by `adag.hashing.encode_value`: `None`, `bool`, `int`, `float`, `str`,

@@ -36,3 +36,16 @@ needs:
       - "test:tests/test_explain_key.py::test_key_record_round_trips_in_a_store"
       - "test:tests/test_explain_key.py::test_failed_key_record_does_not_fail_the_run"
       - "test:tests/test_explain_key.py::test_key_record_never_holds_a_config_value"
+
+  - id: KY-4
+    text: >
+      When an upstream step runs again and its result is the same, the developer can opt a step
+      in and see it take its earlier result and not run.
+    sources:
+      - {kind: secondary, date: 2026-11-22, locator: "docs/issues/22-11-2026-no-early-cutoff-a-downstream-key-follows-the-upstream-key-not.md, found building the radiant Lean explainer"}
+    proofs:
+      - "test:tests/test_early_cutoff.py::test_an_unchanged_result_stops_the_cascade"
+      - "test:tests/test_early_cutoff.py::test_a_step_that_did_not_opt_in_runs_again"
+      - "test:tests/test_early_cutoff.py::test_a_changed_result_runs_the_step"
+      - "test:tests/test_early_cutoff.py::test_an_upstream_result_that_holds_a_path_is_not_cut_off"
+      - "test:tests/test_early_cutoff.py::test_the_async_path_gets_the_cutoff_with_a_store_that_runs_on_the_loop"

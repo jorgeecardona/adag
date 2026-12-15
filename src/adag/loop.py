@@ -27,7 +27,7 @@ import dataclasses
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 from adag.deferred import ResolveContext
 from adag.hashing import encode_value
@@ -95,6 +95,8 @@ class LoopStep(Step[Any]):
             the same state gives the same key, and the cache returns the same result.
         instance_label: overrides the visualization label.
     """
+
+    _cutoff_blocker: ClassVar[str | None] = "a LoopStep"
 
     body: Template
     until: Callable[[Any], bool]

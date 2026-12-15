@@ -32,7 +32,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from enum import Enum
 from functools import partial
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import (
     Any,
     ClassVar,
@@ -239,6 +239,19 @@ class Step(Generic[Out]):
     # concurrency limit, so the steps inside it can take the slots.
     _orchestrates: ClassVar[bool] = False
 
+    key_by_result: ClassVar[bool] = False
+    """Opt in to early cutoff for this step.
+
+    When the cache misses only because an upstream step ran again, adag compares what this step
+    receives with what an earlier run received. If every upstream result is the same, this step
+    takes its earlier result and does not run. Needs a ``BaseModel`` result and a store or a
+    ``cache_dir``. A ``FanOutStep``, ``LoopStep``, ``BatchStep`` and a step that overrides
+    ``save_result`` cannot set it.
+    """
+
+    # Why a subclass may not set ``key_by_result``; None when it may.
+    _cutoff_blocker: ClassVar[str | None] = None
+
     # Optional typed ports, read by graph editors to check a connection before it is made.
     # ``produces`` is this step's output port type; ``accepts`` the port types it can consume.
     # ``None`` means untyped: ``accepts_from`` never rejects it. ``Pipeline`` does not check them.
@@ -254,6 +267,16 @@ class Step(Generic[Out]):
                 f"{cls.__name__} overrides only one of save_result/load_result; override both, "
                 "so a cached result can be read back."
             )
+        if cls.key_by_result:
+            if cls._cutoff_blocker is not None:
+                raise TypeError(
+                    f"{cls.__name__}: key_by_result is not allowed on {cls._cutoff_blocker}."
+                )
+            if overrides_save:
+                raise TypeError(
+                    f"{cls.__name__}: key_by_result needs a BaseModel result; this step "
+                    "overrides save_result."
+                )
         wrap_hooks(cls)
         for parent in getattr(cls, "__orig_bases__", []):
             origin = get_origin(parent)
@@ -596,6 +619,9 @@ def _overrides_content_hash(cls: type) -> bool:
 KEY_RECORD_PREFIX = ".keys/"
 """Store key prefix of the key records written after each save: ``.keys/<key>.json``."""
 
+CUTOFF_PREFIX = ".cutoff/"
+"""Store key prefix of the early cutoff records: ``.cutoff/<result key>.json``."""
+
 
 class _Miss:
     """Sentinel for a cache/memo miss, deliberately not ``None``: a step may
@@ -850,9 +876,13 @@ class StepResult(Deferred[Out]):
             context.on_progress(Progress(step=step_name, message="resolving"))
         return _CACHE_MISS
 
-    def _finalize(self, result: Out, context: ResolveContext, started_at: float) -> Out:
+    def _finalize(
+        self, result: Out, context: ResolveContext, started_at: float, cutoff: str | None = None
+    ) -> Out:
         """The synchronous *back* of ``resolve``/``aresolve``: observer-finish, cache write,
         and the memo write. ``_afinalize`` is the form for a ``"thread"`` store.
+
+        ``cutoff`` is the result key of an opted-in step; its record is written after the save.
         """
         step_name = type(self.step).__name__
         context.observer.on_step_finished(step_name, time.perf_counter() - started_at)
@@ -870,6 +900,8 @@ class StepResult(Deferred[Out]):
                 self._save(result, store, params=context.params)
                 emit("step.saved", step=step_name, key=self.content_hash(params=context.params))
                 self._write_key_record(context)
+                if cutoff is not None:
+                    self._write_cutoff(context, cutoff, result)
                 written = True
         if not written and context.children_of(self.step) is not None:
             # A fan-out or a loop saves no result of its own, but its record says what ran.
@@ -916,6 +948,81 @@ class StepResult(Deferred[Out]):
         if record is not None and written.record_error is not None:
             self._report_key_record_failure(record.key, written.record_error)
         return self._remember(result, context)
+
+    def _cutoff_key(self, sources: dict[str, Any], context: ResolveContext) -> str | None:
+        """The result key of this node: its key with each upstream key replaced by a hash of the
+        upstream result it received. None when early cutoff does not apply.
+
+        It does not apply without a store or a ``cache_dir``, without a ``BaseModel`` result, with
+        a key that is blocked, or when an upstream result is a ``Path`` or holds one: a path is
+        hashed by its text, so new content under the same path would give a wrong hit. Any doubt
+        means no cutoff, which is the behaviour of a step that did not opt in.
+        """
+        if context.result_store() is None or self.step.result_model() is None:
+            return None
+        digest = hashlib.sha256(b"CUTOFF")
+        try:
+            for kind, name, value, chunk in self._key_chunks(context.params):
+                if chunk is None:
+                    return None
+                if kind is not ComponentKind.UPSTREAM:
+                    digest.update(chunk)
+                    continue
+                upstream: StepResult[Any] = value
+                result = sources[name]
+                if upstream.step.caches_to_path() or _holds_path(result):
+                    return None
+                seen = hashlib.sha256(encode_value(result, f"result of input {name!r}"))
+                digest.update(encode_value(name) + b"RES:" + encode_value(seen.hexdigest()))
+        except Exception:  # any doubt means no cutoff
+            return None
+        return digest.hexdigest()[:24]
+
+    def _cutoff_lookup(self, context: ResolveContext, cutoff: str) -> Out | _Miss:
+        """The result an earlier run saved for the same upstream results, or a miss.
+
+        On a hit the result is saved under this node's key, the key record is written, and the
+        observer sees a cache hit. A record that points at nothing is a miss.
+        """
+        store = context.result_store()
+        key = self.content_hash(params=context.params)
+        if store is None or key is None:
+            return _CACHE_MISS
+        try:
+            record = store.get(f"{CUTOFF_PREFIX}{cutoff}.json")
+            pointer: Any = json.loads(record) if record is not None else {}
+            earlier: Any = pointer["key"]
+            expected: Any = pointer["sha256"]
+        except (ValueError, KeyError, TypeError):
+            return _CACHE_MISS
+        if not isinstance(earlier, str) or earlier == key:
+            return _CACHE_MISS
+        text = _read_entry(store, earlier)
+        # The entry may have been rewritten since the record was made: compare what it holds.
+        if text is None or hashlib.sha256(text.encode()).hexdigest() != expected:
+            return _CACHE_MISS
+        loaded = self._parse_entry(earlier, text)
+        if loaded is None:
+            return _CACHE_MISS
+        self._save(loaded, store, params=context.params)
+        self._write_key_record(context)
+        self._write_cutoff(context, cutoff, loaded)
+        emit("step.cutoff.hit", step=type(self.step).__name__, key=key, from_key=earlier)
+        return self._after_lookup(context, loaded)
+
+    def _write_cutoff(self, context: ResolveContext, cutoff: str, result: Out) -> None:
+        """Record that this node's key holds ``result`` for ``cutoff``, with a hash of the entry so a
+        rewritten entry is not taken for it. A failed write is logged.
+        """
+        store = context.result_store()
+        try:
+            entry = self._entry(result, context.params)
+            if store is None or entry is None:
+                return
+            pointer = {"key": entry.key, "sha256": hashlib.sha256(entry.text.encode()).hexdigest()}
+            store.set(f"{CUTOFF_PREFIX}{cutoff}.json", json.dumps(pointer))
+        except Exception as exc:
+            logger.warning("step.cutoff.record_failed", cutoff=cutoff, error=str(exc))
 
     def _write_key_record(self, context: ResolveContext) -> None:
         """Write this node's key explanation to ``.keys/<key>.json`` in the result store.
@@ -1000,10 +1107,16 @@ class StepResult(Deferred[Out]):
             cached = self._check_cache(context)
             if not isinstance(cached, _Miss):
                 return cached
-            resolved = self._merge_step_defaults(self._resolve_sources(context))
+            sources = self._resolve_sources(context)
+            cutoff = self._cutoff_key(sources, context) if self.step.key_by_result else None
+            if cutoff is not None:
+                reused = self._cutoff_lookup(context, cutoff)
+                if not isinstance(reused, _Miss):
+                    return reused
+            resolved = self._merge_step_defaults(sources)
             started_at = time.perf_counter()
             result = context.executor.run(self.step, context, resolved)
-            return self._finalize(result, context, started_at)
+            return self._finalize(result, context, started_at, cutoff)
         except Exception as error:
             flight.failure = _Failure(type(self.step), error)
             raise
@@ -1109,7 +1222,15 @@ class StepResult(Deferred[Out]):
             cached = await self._acheck_cache(context, threaded)
         if not isinstance(cached, _Miss):
             return cached
-        resolved = self._merge_step_defaults(await self._aresolve_sources(context))
+        sources = await self._aresolve_sources(context)
+        cutoff = None
+        if self.step.key_by_result and threaded is None:  # a thread store gets no cutoff yet
+            cutoff = self._cutoff_key(sources, context)
+            if cutoff is not None:
+                reused = self._cutoff_lookup(context, cutoff)
+                if not isinstance(reused, _Miss):
+                    return reused
+        resolved = self._merge_step_defaults(sources)
         slot: Any = context._budget.semaphore
         if slot is None or self.step._orchestrates:
             slot = contextlib.nullcontext()
@@ -1128,7 +1249,7 @@ class StepResult(Deferred[Out]):
                         f"exceeded timeout_s={timeout}"
                     ) from e
         if threaded is None:
-            return self._finalize(result, context, started_at)
+            return self._finalize(result, context, started_at, cutoff)
         return await self._afinalize(result, context, threaded, started_at, writes)
 
     async def _aresolve_sources(self, context: ResolveContext) -> dict[str, Any]:
@@ -1515,6 +1636,22 @@ def _path_root(where: Path | CacheStore, step: Step[Any]) -> Path:
 
 # What ``rename`` reports when ``final`` is already there and is not an empty directory.
 _OCCUPIED = frozenset({errno.ENOTEMPTY, errno.EEXIST, errno.EISDIR, errno.ENOTDIR})
+
+
+def _holds_path(value: Any) -> bool:
+    """Return whether ``value`` is a ``Path`` or holds one, inside a model, dataclass or container."""
+    if isinstance(value, PurePath):
+        return True
+    if isinstance(value, BaseModel):
+        return any(_holds_path(v) for v in value.__dict__.values())
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return any(_holds_path(getattr(value, f.name)) for f in dataclasses.fields(value))
+    if isinstance(value, dict):
+        items: dict[Any, Any] = value  # pyright: ignore[reportUnknownVariableType]
+        return any(_holds_path(k) or _holds_path(v) for k, v in items.items())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_holds_path(v) for v in value)  # pyright: ignore[reportUnknownVariableType]
+    return False
 
 
 def _remove_path(path: Path) -> None:
