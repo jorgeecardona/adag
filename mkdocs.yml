@@ -126,3 +126,4 @@ nav:
       - API reference: api.md
       - Upgrade to 0.3.0: migration.md
       - Changelog: changelog.md
+      - API decisions: api-decisions.md

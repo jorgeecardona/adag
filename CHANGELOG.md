@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pin adag to an exact version, for example `adag==0.3.59`. Until the API shape is settled, any
+  release may carry a breaking change. A change to the cache key format raises `KEY_FORMAT` and
+  its changelog line says which caches recompute. See
+  [API decisions](https://cardona-oss.gitlab.io/adag/api-decisions/).
 - Two nodes of one step class with the same cache key run once in a run and share one result
   object. Before, `execute`, `resolve` and gathered `aresolve` ran both unless a store held the
   first result. Nodes that differ only in a `Config` field, or in a field that

@@ -5,8 +5,10 @@ says what changed and what to edit.
 
 ## Pin a version first
 
-Pin adag in your project, for example `adag>=0.3,<0.4`. Without a pin, your project installs
-every release, including the one that removes a deprecated name.
+Pin adag to an exact version in your project, for example `adag==0.3.59`. Until the API shape is
+settled, any release may carry a breaking change, so a range such as `adag>=0.3,<0.4` is not safe.
+Without a pin, your project installs every release, including the one that removes a deprecated
+name.
 
 ## Caches recompute once
 

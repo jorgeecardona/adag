@@ -238,6 +238,7 @@ def test_positional_signature_is_frozen(tmp_path: Path) -> None:
 
     params = list(inspect.signature(ItemCache).parameters.values())
     assert [p.name for p in params[:3]] == ["cache_dir", "namespace", "schema"]
+    assert all(p.default is p.empty for p in params[:3])
     assert all(p.kind is p.KEYWORD_ONLY for p in params[3:])
 
     cache = ItemCache(tmp_path, "ns", NoteEntry)
