@@ -57,3 +57,6 @@ keeps working, because the function skips an observer without the method.
 
 `on_event(event, fields)` stays untyped (`dict[str, Any]`): it carries progress events, not
 values a caller consumes.
+
+The deprecated `NullObserver.on_embedding` and `on_model_refused` do nothing. Replace each with a
+typed hook as above.

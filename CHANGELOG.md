@@ -7,12 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
-
-- `NullObserver.on_embedding` and `on_model_refused`. A call to one of them raises
-  `AttributeError`. Declare a typed hook instead: see
-  [typed hooks](https://cardona-oss.gitlab.io/adag/observers/#typed-hooks-for-your-own-values).
-
 ### Changed
 
 - Pin adag to an exact version, for example `adag==0.3.59`. Until the API shape is settled, any
@@ -71,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recompute. To keep them, set `code_version` on each step class to its old digest before you
   upgrade. See
   [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/#upgrade-from-a-release-before-the-syntax-tree-digest)
-  (#25).
+  (#19).
 - In the `blueprint` style, an edge that branches off a run it shares with another edge of the
   same source now has a square corner and a dot, as in a circuit. Edges of different sources still
   cross without a dot.
@@ -121,7 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Dispatch](https://cardona-oss.gitlab.io/adag/dispatch/#commandbackend).
 - `Step.code_version`: a text that replaces the digest of the class source in the cache key. Set
   it to keep a key through an edit that changes no result, such as a comment or a bug fix that
-  your cached results do not need. See [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/) (#25).
+  your cached results do not need. See [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/) (#19).
 - `dag()` draws the body of a fan-out or a loop once, inside a dashed frame around it (`blueprint`
   and `band`). The inputs of the template sit at the top of the frame, the edges that enter the
   frame end on them, and one edge leaves the bottom. A loop also has a dashed edge "next round"
@@ -466,7 +460,7 @@ Each warns with `AdagDeprecationWarning` and works until adag 1.0.
 - `CachedStep`: subclass `Step`, and override `save_result`/`load_result` for a result that is
   not one JSON document.
 - `Parameter`, `StepMode`, `BranchExecutionError`.
-- The domain hooks on `NullObserver`: declare a typed hook of your own.
+- `NullObserver.on_embedding` and `on_model_refused`: declare a typed hook of your own.
 - A dispatcher with only `dispatch()`: implement `dispatch_all`.
 - `run_branch` with a `KEY=VALUE` list, and `resolve-branch --param`: use `--params-json`.
 - An upstream step that is both a field and an input.
@@ -504,7 +498,8 @@ Each warns with `AdagDeprecationWarning` and works until adag 1.0.
 - From the top-level `adag` namespace: executors, dispatchers, `Deferred`, `ResolveContext`,
   `Progress`, `BranchRef`, `current_observer`, `observing`, `walk`, `render_pipeline_svg`.
   Import them from their submodules (for example `adag.dispatch`).
-- `Parameter`, `StepMode`, `StepOutput`, `BatchDispatcher`, and two domain observer hooks.
+- `Parameter`, `StepMode`, `StepOutput`, `BatchDispatcher`, and the `on_embedding` and
+  `on_model_refused` observer hooks.
 
 ## [0.1.1] - 2026-11-11
 

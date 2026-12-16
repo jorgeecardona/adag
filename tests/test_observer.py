@@ -1,8 +1,8 @@
 """Whole-DAG observation via PipelineObserver lifecycle hooks, and the run tree.
 
 resolve() emits on_step_start / on_step_cached / on_step_finished for every step it reaches,
-through context.observer. NullObserver no-ops them, so an observer that only cares about one hook
-keeps working by inheriting NullObserver.
+through context.observer. NullObserver no-ops them, so existing observers (e.g. the inference
+observers) that only care about one hook keep working by inheriting NullObserver.
 RunTreeObserver reconstructs the execution as an indented tree from the start/finish nesting —
 the depth-first resolve order brackets each child's events inside its parent's.
 """
@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from structlog.testing import capture_logs
 
 from adag.deferred import NullObserver
+from adag.deprecation import AdagDeprecationWarning
 from adag.fan_out import FanOutStep
 from adag.observers import RunTreeObserver
 from adag.pipeline import Pipeline
@@ -209,6 +210,22 @@ def test_protocol_only_observer_without_on_event_completes_a_run(tmp_path: Path)
     pipeline = Pipeline(_compat_step()(), cache_dir=tmp_path)
     pipeline.execute(observer=observer)  # pyright: ignore[reportArgumentType]
     assert observer.started
+
+
+def test_deprecated_domain_hooks_are_no_ops_that_warn_once() -> None:
+    import warnings
+
+    from adag import LoggingObserver, deferred
+
+    deferred._WARNED_DOMAIN_HOOKS.clear()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        LoggingObserver().on_embedding([0.1])
+        LoggingObserver().on_embedding([0.2])
+        LoggingObserver().on_model_refused("m")
+    messages = [str(w.message) for w in caught if w.category is AdagDeprecationWarning]
+    assert len(messages) == 2
+    assert "on_embedding" in messages[0] and "on_model_refused" in messages[1]
 
 
 def _compat_step():

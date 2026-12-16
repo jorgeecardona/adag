@@ -1,4 +1,4 @@
-"""The code part of a key is a digest of the class syntax tree, not of its text (#25)."""
+"""The code part of a key is a digest of the class syntax tree, not of its text (#19)."""
 
 import pytest
 

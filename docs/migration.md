@@ -81,9 +81,8 @@ to be skipped, which gave wrong cache hits. Either:
 
 ## Observer domain hooks
 
-The two domain hooks on `NullObserver` are removed (the [changelog](changelog.md) names them). A
-call to one raises `AttributeError`. Declare your own typed hook instead: see
-[Observers](observers.md#typed-hooks-for-your-own-values).
+`NullObserver.on_embedding` and `on_model_refused` are deprecated no-ops. Declare your own typed
+hook instead: see [Observers](observers.md#typed-hooks-for-your-own-values).
 
 ## Deprecated names
 
@@ -95,6 +94,7 @@ Each one warns with `AdagDeprecationWarning` and works until adag 1.0.
 | `adag.StepMode` | your own enum: adag never reads it |
 | `adag.BranchExecutionError` | `FanOutBranchError` |
 | `CachedStep` | `Step`, with `save_result`/`load_result` for a custom format |
+| `NullObserver.on_embedding`, `on_model_refused` | a typed hook of your own |
 | a dispatcher with only `dispatch()` | `dispatch_all(branches, context)` |
 | `adag resolve-branch --param K=V` | `--params-json` |
 | a `Step` field that is also wired as an input | wire it once, as an input |

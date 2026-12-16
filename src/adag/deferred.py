@@ -17,12 +17,15 @@ import contextlib
 import contextvars
 import multiprocessing
 import pickle
+import warnings
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Event, Lock
 from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar, get_args, get_origin
+
+from adag.deprecation import AdagDeprecationWarning
 
 if TYPE_CHECKING:
     from adag.cache_store import CacheStore
@@ -163,6 +166,33 @@ class NullObserver:
 
     def on_event(self, event: str, fields: dict[str, Any]) -> None:
         pass
+
+    def on_embedding(self, vector: list[float]) -> None:
+        """Deprecated no-op, kept for code that calls it. Use a typed hook (docs/observers.md)."""
+        _warn_domain_hook("on_embedding")
+
+    def on_model_refused(self, model: str) -> None:
+        """Deprecated no-op, kept for code that calls it. Use a typed hook (docs/observers.md)."""
+        _warn_domain_hook("on_model_refused")
+
+
+_WARNED_DOMAIN_HOOKS: set[str] = set()
+
+
+def _warn_domain_hook(name: str) -> None:
+    """Warn once per process: these hooks are called per item, and ``-W error`` must not fire
+    on every call.
+    """
+    if name in _WARNED_DOMAIN_HOOKS:
+        return
+    _WARNED_DOMAIN_HOOKS.add(name)
+    warnings.warn(
+        f"NullObserver.{name} is deprecated, does nothing, and is removed in adag 1.0. "
+        "Declare a typed hook instead "
+        '(see "Typed hooks for your own values" in docs/observers.md)',
+        AdagDeprecationWarning,
+        stacklevel=3,
+    )
 
 
 _CURRENT_OBSERVER: contextvars.ContextVar[PipelineObserver] = contextvars.ContextVar(

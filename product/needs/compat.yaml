@@ -8,7 +8,7 @@ needs:
       a warning that names the replacement when the name is deprecated.
     must: true
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_compat_b62b906.py::test_top_level_name_resolves"
       - "test:tests/test_compat_b62b906.py::test_deep_name_resolves"
@@ -20,7 +20,7 @@ needs:
       get the same files and results as in the first release.
     must: true
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/2"}
     proofs:
       - "test:tests/test_base.py::test_save_then_load_roundtrip"
@@ -33,7 +33,7 @@ needs:
       keyed on the step, its inputs and its params.
     must: true
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/2"}
     proofs:
       - "test:tests/test_path_results.py::test_jsonl_result_is_cached_and_read_back"
@@ -48,7 +48,7 @@ needs:
       When a BatchStep assembles a result that is not one JSON document, the developer can cache it
       with the same save_result and load_result, next to the per-item cache.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_path_results.py::test_batch_step_caches_a_path_result_next_to_its_items"
 
@@ -57,7 +57,7 @@ needs:
       When the developer builds a Pipeline with caller metadata, they can find the same metadata on
       the pipeline loaded with from_directory.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/1"}
     proofs:
       - "test:tests/test_pipeline_roundtrip.py::test_metadata_round_trips_through_save_and_load"
@@ -69,7 +69,7 @@ needs:
       receive it type-checked, from both context.observer and current_observer(), and a plain
       NullObserver keeps working.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/3"}
     proofs:
       - "test:tests/test_doc_examples.py::test_typed_observer_hook_reaches_both_call_sites"
@@ -79,7 +79,7 @@ needs:
       When the developer schedules async steps themselves, they can call aresolve on a node directly,
       as a documented public API.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_async.py::test_caller_schedules_levels_with_node_aresolve"
 
@@ -88,7 +88,7 @@ needs:
       When old code builds an ItemCache with three positional arguments (cache_dir, namespace,
       schema), the developer can keep that call working.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_item_cache.py::test_positional_signature_is_frozen"
 
@@ -96,7 +96,7 @@ needs:
     text: >
       When a project runs Python 3.12, the developer can install and import adag.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_python_versions.py::test_requires_python_includes_312"
       - "test:tests/test_python_versions.py::test_out_typevar_default_comes_from_typing_extensions"
@@ -106,7 +106,7 @@ needs:
       When a script or notebook uses a deprecated name, the developer can see the warning without
       changing warning filters, and it names the replacement and the removal version.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_deprecation_visible.py::test_warning_is_shown_by_default_from_an_imported_module"
 
@@ -115,7 +115,7 @@ needs:
       When old code passes a dispatcher with only dispatch(), or builds ResolveContext and
       BranchPolicy positionally, the developer can keep the first-release behaviour.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_dispatch_compat.py::test_one_branch_dispatcher_still_resolves_a_fan_out"
       - "test:tests/test_dispatch_compat.py::test_resolve_context_positional_fields_keep_their_first_release_meaning"
@@ -126,7 +126,7 @@ needs:
       When items were saved under keys built with ItemCache.key or the first-release hash helpers,
       the developer can read them back after upgrading, so paid item calls do not run again.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_deprecated.py::test_hash_helpers_keep_first_release_bytes"
 
@@ -135,7 +135,7 @@ needs:
       When the developer subclasses SerializableStep, they can read in the docs what to implement,
       and a subclass that cannot be loaded fails at save time, not at load time.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_serializable_contract.py::test_run_only_subclass_with_spec_round_trips"
       - "test:tests/test_serializable_contract.py::test_unloadable_subclass_fails_at_save_time"
@@ -145,7 +145,7 @@ needs:
       When a notebook renders a graph with the visualization helpers it uses today, the developer
       can keep that call working, through a public name.
     sources:
-      - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
+      - {kind: secondary, date: 2026-11-11, locator: "private usage review, 2026-11-11"}
     proofs:
       - "test:tests/test_visualization.py::test_dag_helper_renders_inline_in_a_notebook"
       - "test:tests/test_visualization.py::test_render_graph_svg_is_public_and_old_name_still_works"
@@ -165,7 +165,7 @@ needs:
       When the developer wants a graph drawn differently from the default, they can change each
       node's display data through public names and render it, without private imports.
     sources:
-      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/23"}
+      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/11"}
     proofs:
       - "test:tests/test_visualization.py::test_custom_rendering_through_public_names"
       - "test:tests/test_compat_b62b906.py::test_deep_name_resolves"

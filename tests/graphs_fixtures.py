@@ -4,8 +4,9 @@ To cover a new drawing bug, add a graph here (a name, nodes, edges) and run
 ``ADAG_UPDATE_GOLDEN=1 pytest tests/test_golden_graphs.py`` to write its image. Every graph is
 drawn in every style, input mode and density by ``tests/test_svg_layout.py``.
 
-The two ``namecheck`` graphs check a package name: four inputs, a name that fans out to many
-steps, one step with eight inputs and edges that skip levels.
+The two ``namecheck`` graphs are the shape of a real consumer's pipeline (a domain-name checker):
+four inputs, a name that fans out to many steps, one step with eight inputs and edges that skip
+levels. They are copies of the structure, not imports of the consumer.
 """
 
 from __future__ import annotations
