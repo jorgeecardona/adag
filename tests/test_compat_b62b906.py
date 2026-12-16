@@ -1,7 +1,7 @@
 """Every public name of the first import (b62b906) still resolves.
 
-Consumers ported from the internal package import these names. ``KEPT_REMOVED`` lists the few that
-are gone on purpose, each with its replacement in the CHANGELOG migration section.
+Code written for the first release imports these names. ``KEPT_REMOVED`` lists the few that are
+gone on purpose, each with its replacement in the CHANGELOG migration section.
 """
 
 import importlib

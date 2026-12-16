@@ -466,7 +466,7 @@ Each warns with `AdagDeprecationWarning` and works until adag 1.0.
 - `CachedStep`: subclass `Step`, and override `save_result`/`load_result` for a result that is
   not one JSON document.
 - `Parameter`, `StepMode`, `BranchExecutionError`.
-- `NullObserver.on_embedding` and `on_model_refused`: declare a typed hook of your own.
+- The domain hooks on `NullObserver`: declare a typed hook of your own.
 - A dispatcher with only `dispatch()`: implement `dispatch_all`.
 - `run_branch` with a `KEY=VALUE` list, and `resolve-branch --param`: use `--params-json`.
 - An upstream step that is both a field and an input.
@@ -504,8 +504,7 @@ Each warns with `AdagDeprecationWarning` and works until adag 1.0.
 - From the top-level `adag` namespace: executors, dispatchers, `Deferred`, `ResolveContext`,
   `Progress`, `BranchRef`, `current_observer`, `observing`, `walk`, `render_pipeline_svg`.
   Import them from their submodules (for example `adag.dispatch`).
-- `Parameter`, `StepMode`, `StepOutput`, `BatchDispatcher`, and the `on_embedding` and
-  `on_model_refused` observer hooks.
+- `Parameter`, `StepMode`, `StepOutput`, `BatchDispatcher`, and two domain observer hooks.
 
 ## [0.1.1] - 2026-11-11
 
