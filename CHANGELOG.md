@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `NullObserver.on_embedding` and `on_model_refused`. A call to one of them raises
+  `AttributeError`. Declare a typed hook instead: see
+  [typed hooks](https://cardona-oss.gitlab.io/adag/observers/#typed-hooks-for-your-own-values).
+
 ### Changed
 
 - Pin adag to an exact version, for example `adag==0.3.59`. Until the API shape is settled, any

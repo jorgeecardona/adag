@@ -77,8 +77,6 @@ DEEP = [
     ("adag.base", "CachedStep.load"),
     ("adag.base", "CachedStep.validate"),
     ("adag.base", "CachedStep.metadata"),
-    ("adag.deferred", "NullObserver.on_embedding"),
-    ("adag.deferred", "NullObserver.on_model_refused"),
     ("adag.deferred", "InlineDispatcher.dispatch"),
     ("adag.dispatch", "SubprocessDispatcher.dispatch"),
     ("adag.visualization", "_render_graph_svg"),
@@ -89,8 +87,14 @@ DEEP = [
 ]
 
 # Gone on purpose: BatchDispatcher (AWS-only, its worker script was never public; use
-# RemoteDispatcher + a JobBackend) and StepOutput (nothing ever returned one).
-KEPT_REMOVED = {"BatchDispatcher", "adag.output.StepOutput"}
+# RemoteDispatcher + a JobBackend), StepOutput (nothing ever returned one) and two observer hooks
+# (declare a typed hook instead).
+KEPT_REMOVED = {
+    "BatchDispatcher",
+    "adag.output.StepOutput",
+    "adag.deferred.NullObserver.on_embedding",
+    "adag.deferred.NullObserver.on_model_refused",
+}
 
 # Not restored yet. Each 0.3.0 commit removes the names it restores; empty when done.
 MISSING: set[str] = set()
@@ -121,3 +125,11 @@ def test_deep_name_resolves(label: str) -> None:
     # Module names have one dot level here ("adag.x"); split after it.
     head, _, rest = path.partition(".")
     _resolve(f"{module}.{head}", rest)  # raises AttributeError when missing
+
+
+@pytest.mark.parametrize("name", ["on_embedding", "on_model_refused"])
+def test_removed_observer_hook_is_gone(name: str) -> None:
+    from adag import LoggingObserver, NullObserver
+
+    assert not hasattr(NullObserver, name)
+    assert not hasattr(LoggingObserver, name)

@@ -3,7 +3,7 @@
 This page records what happens to each public name in adag, and why. Use it to check whether a
 name you depend on stays, changes or goes, and what to write instead.
 
-It describes adag 0.3.59. The decisions come from a maintainer API review, 2026-11-11.
+It describes adag 0.3.60. The decisions come from a maintainer API review, 2026-11-11.
 
 ## Decisions per public name
 
@@ -62,7 +62,6 @@ replacement), remove.
 | `RunTreeObserver` | Keep as-is. Review at 1.0. |
 | `current_observer` | Keep as-is. |
 | `observing` | Keep as-is. |
-| `NullObserver.on_embedding`, `on_model_refused` | Deprecate. Replacement: a typed hook. |
 
 ### Visualization
 
@@ -103,7 +102,7 @@ there and reads it back. This is `Step.save_result` and `Step.load_result`. They
 
 ### What `CachedStep` does
 
-Checked at the first import and at 0.3.59:
+Checked at the first import and at 0.3.60:
 
 - `Pipeline` never calls `CachedStep.save`, `load` or `validate`. Inside a pipeline, adag writes
   the result as one JSON document under the node key.
@@ -282,8 +281,9 @@ A user with no version pin cannot choose when they upgrade. A rule of the form "
 ### How long a deprecated name works
 
 1. Every name of the first import works until 1.0. `tests/test_compat_b62b906.py` fails when
-   one stops resolving. The two exceptions are `BatchDispatcher` and `StepOutput`.
-2. A deprecated name is removed in 1.0 at the earliest, never in a 0.x release.
+   one stops resolving. The exceptions are `BatchDispatcher`, `StepOutput` and two observer hooks.
+2. A deprecated name is removed in 1.0 at the earliest, never in a 0.x release. Two observer
+   hooks are the exception: they are removed in 0.3.
 3. Until the maintainer says the API shape is settled, any release may carry a breaking change.
    After that, a breaking change ships only in a minor release (`0.N.0`), never in a patch release.
 4. A change to the cache key format raises `adag.hashing.KEY_FORMAT`. A test pins the keys
@@ -291,7 +291,7 @@ A user with no version pin cannot choose when they upgrade. A rule of the form "
    item caches or both.
 5. 1.0 is not released while a known user runs an unpinned adag.
 
-Because of rule 3, pin an exact version: `adag==0.3.59`, not `adag>=0.3,<0.4`.
+Because of rule 3, pin an exact version: `adag==0.3.60`, not `adag>=0.3,<0.4`.
 
 ### How a notebook user finds out
 
@@ -331,7 +331,7 @@ Every release that deprecates or breaks something has, in `CHANGELOG.md`:
 - a "Deprecated" list: the name, the replacement, the removal version,
 - a "Migration" entry for each breaking change, with the code before and after,
 - this sentence: "adag deprecations protect you only if you pin a version, for example
-  `adag==0.3.59`. An editable or unpinned install gets every change on the day it is made."
+  `adag==0.3.60`. An editable or unpinned install gets every change on the day it is made."
 
 ### Python version
 
@@ -340,13 +340,13 @@ Decision: support Python 3.12. `Out` takes
 
 ## Breaking changes since the first import
 
-Status is at 0.3.59. "Restored" means code written for the first import runs again.
+Status is at 0.3.60. "Restored" means code written for the first import runs again.
 
-| Change | Shipped in | Status at 0.3.59 |
+| Change | Shipped in | Status at 0.3.60 |
 |---|---|---|
 | `CachedStep` path methods removed | 0.2.5 | Restored, deprecated |
 | `BatchStep` no longer inherits the path methods | 0.2.5 | Not restored |
-| Observer hooks `on_embedding`, `on_model_refused` removed | 0.2.5 | Restored at run time as no-ops on `NullObserver`. Not on the `PipelineObserver` protocol. |
+| Two observer domain hooks removed | 0.2.5 | Removed. Declare a typed hook. |
 | Extra pipeline manifest field | First import | Restored as `metadata=` |
 | Dispatcher protocol is `dispatch_all` | 0.2.11 | Old dispatchers adapted, with a warning |
 | Cache key format changed | 0.2.0 | Permanent |
@@ -380,12 +380,8 @@ Migration: override `save_result` and `load_result`, or add `CachedStep[T]` as a
 
 ### Observer domain hooks
 
-Status: partly restored.
-
-- An observer subclass that defines `on_embedding` or `on_model_refused` is called as before.
-- `NullObserver` has both as no-ops that warn once per process.
-- `PipelineObserver` does not declare them. Under a strict type checker,
-  `context.observer.on_embedding(...)` is an error.
+Status: removed. `NullObserver` and `PipelineObserver` declare no domain hooks. A call to a removed
+hook raises `AttributeError`. The changelog names the two.
 
 Migration: declare a typed hook (see [Observer hooks](#observer-hooks-issue-3)).
 
@@ -422,7 +418,7 @@ Migration: implement `dispatch_all(branches, context)` and return `{branch.key: 
 ### Cache key format
 
 Status: permanent. The old format gave two different inputs the same key in some cases, so it
-cannot come back. `KEY_FORMAT` is 3 at 0.3.59.
+cannot come back. `KEY_FORMAT` is 3 at 0.3.60.
 
 What recomputes after an upgrade from the first import:
 
