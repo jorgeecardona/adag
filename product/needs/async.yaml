@@ -8,7 +8,7 @@ needs:
       rely on that node's body running once.
     must: true
     sources:
-      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/9"}
+      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/22"}
     proofs:
       - "test:tests/test_async_dedup.py::test_shared_upstream_runs_once_under_gather"
       - "test:tests/test_async_dedup.py::test_failed_owner_hands_its_error_to_the_waiter"
@@ -19,7 +19,7 @@ needs:
       When the developer keeps one ResolveContext across several graphs, they can get each node's
       own result, never another node's.
     sources:
-      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/9"}
+      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/22"}
     proofs:
       - "test:tests/test_async_dedup.py::test_memo_entry_for_another_node_with_the_same_id_is_a_miss"
 
@@ -30,7 +30,7 @@ needs:
       run at once.
     must: true
     sources:
-      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/9"}
+      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/22"}
     proofs:
       - "test:tests/test_aresolve_all.py::test_results_follow_target_order_and_shared_node_runs_once"
       - "test:tests/test_aresolve_all.py::test_nodes_with_equal_keys_run_once"

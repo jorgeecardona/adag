@@ -165,7 +165,7 @@ needs:
       When the developer wants a graph drawn differently from the default, they can change each
       node's display data through public names and render it, without private imports.
     sources:
-      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/11"}
+      - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/23"}
     proofs:
       - "test:tests/test_visualization.py::test_custom_rendering_through_public_names"
       - "test:tests/test_compat_b62b906.py::test_deep_name_resolves"

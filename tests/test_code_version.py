@@ -1,4 +1,4 @@
-"""``code_version`` pins the code part of a key, so a harmless source edit keeps the key (#19)."""
+"""``code_version`` pins the code part of a key, so a harmless source edit keeps the key (#25)."""
 
 import importlib.util
 import itertools

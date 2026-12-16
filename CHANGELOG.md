@@ -71,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recompute. To keep them, set `code_version` on each step class to its old digest before you
   upgrade. See
   [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/#upgrade-from-a-release-before-the-syntax-tree-digest)
-  (#19).
+  (#25).
 - In the `blueprint` style, an edge that branches off a run it shares with another edge of the
   same source now has a square corner and a dot, as in a circuit. Edges of different sources still
   cross without a dot.
@@ -121,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Dispatch](https://cardona-oss.gitlab.io/adag/dispatch/#commandbackend).
 - `Step.code_version`: a text that replaces the digest of the class source in the cache key. Set
   it to keep a key through an edit that changes no result, such as a comment or a bug fix that
-  your cached results do not need. See [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/) (#19).
+  your cached results do not need. See [cache keys](https://cardona-oss.gitlab.io/adag/cache-keys/) (#25).
 - `dag()` draws the body of a fan-out or a loop once, inside a dashed frame around it (`blueprint`
   and `band`). The inputs of the template sit at the top of the frame, the edges that enter the
   frame end on them, and one edge leaves the bottom. A loop also has a dashed edge "next round"
