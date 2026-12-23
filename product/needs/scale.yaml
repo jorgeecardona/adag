@@ -5,7 +5,6 @@ needs:
   - id: SC-1
     text: >
       When a batch step crashes part way, the developer can rerun it and process only the items that were not saved.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "docs/batch.md"}
     proofs:

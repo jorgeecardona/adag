@@ -6,7 +6,6 @@ needs:
     text: >
       When the developer runs a pipeline again with the same inputs and code, they can get the cached
       result without running any step.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "docs/caching.md"}
     proofs:
@@ -18,7 +17,6 @@ needs:
     text: >
       When the developer changes a step field, an input value, an input file, or the step's code,
       they can see only that step and its downstream steps run again.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "docs/caching.md"}
     proofs:

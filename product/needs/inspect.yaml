@@ -6,7 +6,6 @@ needs:
     text: >
       When the developer upgrades adag, they can keep their cached results unless the release
       notes say the key format changed.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/8"}
     proofs:
@@ -17,7 +16,6 @@ needs:
     text: >
       When a node recomputes unexpectedly, the developer can list the components of its cache key
       and see which one changed.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/8"}
     proofs:

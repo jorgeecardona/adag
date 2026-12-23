@@ -6,7 +6,6 @@ needs:
     text: >
       When old code imports a name from the first release, the developer can still import it, with
       a warning that names the replacement when the name is deprecated.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
     proofs:
@@ -18,7 +17,6 @@ needs:
     text: >
       When old code calls CachedStep.output_path, save, load or validate directly, the developer can
       get the same files and results as in the first release.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/2"}
@@ -31,7 +29,6 @@ needs:
       When a step's result is not one JSON document (JSONL, a custom file, a file plus a sidecar, a
       directory), the developer can cache it by overriding save_result and load_result, under a path
       keyed on the step, its inputs and its params.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-11, locator: "maintainer API review, 2026-11-11"}
       - {kind: secondary, date: 2026-11-11, locator: "https://gitlab.com/cardona-oss/adag/-/issues/2"}

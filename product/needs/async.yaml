@@ -6,7 +6,6 @@ needs:
     text: >
       When the developer gathers several aresolve calls that share an upstream node, they can
       rely on that node's body running once.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/22"}
     proofs:
@@ -28,7 +27,6 @@ needs:
       When the developer resolves several async targets inside their own event loop, they can do
       it with one call that runs level by level, shares one memo, and bounds how many step bodies
       run at once.
-    must: true
     sources:
       - {kind: secondary, date: 2026-11-12, locator: "https://gitlab.com/cardona-oss/adag/-/issues/22"}
     proofs:
