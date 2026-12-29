@@ -74,6 +74,7 @@ dev = [
     "pytest>=8",
     "sqlalchemy>=2.0",
     "prodc>=0.11.4,<0.12",
+    "grice>=0.1.9",
 ]
 
 [tool.pytest.ini_options]

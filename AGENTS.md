@@ -15,8 +15,11 @@ adag (Another DAG) is a cached, content-addressed DAG engine for Python data pip
 ## Test
 
 - `make test` runs the suite.
-- `make check` runs `lint format-check typecheck test` (the same stage CI runs via `moon run :ci`).
+- `make check` runs `lint format-check typecheck prose test` (the same stage CI runs via `moon run :ci`).
   The pre-push hook runs it. Do not run it before a commit.
+- `make prose` checks docs, comments and docstrings with `grice`. Rewrite a flagged sentence and
+  keep every fact. Do not swap a word or a dash only to pass, and do not add findings to
+  `grice-baseline.txt`.
 
 ## Style
 
